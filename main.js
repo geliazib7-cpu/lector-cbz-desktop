@@ -5,11 +5,18 @@ const { pathToFileURL } = require('url');
 const { scanRoot } = require('./scan');
 
 const SRC = __dirname;
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon',
+};
 const WEB = new Set(['icon.png', 'index.html','app.js','style.css','jszip.min.js','firebase-config.js','firebase-bundle.js','manifest.json','icon-192.png','icon-512.png']);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
+
+// El nombre con acento ("Poké Mangas") se cuela en el user-agent y rompe las peticiones internas: se quita del user-agent
+app.userAgentFallback = (app.userAgentFallback || '').split(' ').filter((t) => /^[\x20-\x7e]*$/.test(t)).join(' ');
 
 // Conserva los datos (avance, biblioteca) de la versión anterior, que se llamaba "Lector CBZ"
 app.setPath('userData', path.join(app.getPath('appData'), 'Lector CBZ'));
@@ -52,14 +59,20 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  protocol.handle('app', (request) => {
+  protocol.handle('app', async (request) => {
     const u = new URL(request.url);
     let rel = decodeURIComponent(u.pathname);
     if (rel === '/' || rel === '') rel = '/index.html';
     const name = rel.replace(/^\/+/, '');
     if (!WEB.has(name)) return new Response('No encontrado', { status: 404 });
     const file = path.join(SRC, name);
-    return net.fetch(pathToFileURL(file).toString());
+    try {
+      const data = await fs.promises.readFile(file);
+      const type = MIME[path.extname(name).toLowerCase()] || 'application/octet-stream';
+      return new Response(data, { status: 200, headers: { 'content-type': type } });
+    } catch (e) {
+      return new Response('No encontrado', { status: 404 });
+    }
   });
 
   ipcMain.handle('pick-folder', async (_e, current) => {
