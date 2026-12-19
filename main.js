@@ -5,11 +5,14 @@ const { pathToFileURL } = require('url');
 const { scanRoot } = require('./scan');
 
 const SRC = __dirname;
-const WEB = new Set(['index.html','app.js','style.css','jszip.min.js','firebase-config.js','firebase-bundle.js','manifest.json','icon-192.png','icon-512.png']);
+const WEB = new Set(['icon.png', 'index.html','app.js','style.css','jszip.min.js','firebase-config.js','firebase-bundle.js','manifest.json','icon-192.png','icon-512.png']);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
+
+// Conserva los datos (avance, biblioteca) de la versión anterior, que se llamaba "Lector CBZ"
+app.setPath('userData', path.join(app.getPath('appData'), 'Lector CBZ'));
 
 let win = null;
 if (!app.requestSingleInstanceLock()) {
@@ -24,9 +27,9 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1200,
     height: 850,
-    backgroundColor: '#111318',
+    backgroundColor: '#0a1020',
     autoHideMenuBar: true,
-    title: 'Lector CBZ',
+    title: 'Poké Mangas',
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

@@ -474,9 +474,9 @@
   }
 
   /* ---------------- Dibujar la biblioteca ---------------- */
-  function makeCard({ coverBlob, title, meta, percent, onOpen, onDelete, onRename, onCover, blankIcon, cloud }) {
+  function makeCard({ coverBlob, title, meta, percent, onOpen, onDelete, onRename, onCover, blankIcon, cloud, status }) {
     const card = document.createElement('div');
-    card.className = cloud ? 'card cloud' : 'card';
+    card.className = (cloud ? 'card cloud' : 'card') + (status ? ` st-${status}` : '');
 
     let cover;
     if (coverBlob) {
@@ -499,7 +499,13 @@
     name.textContent = title;
     const m = document.createElement('div');
     m.className = 'meta';
-    m.textContent = meta;
+    if (status) {
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.title = { read: 'Leído', doing: 'Leyendo', new: 'Sin leer' }[status];
+      m.appendChild(dot);
+    }
+    m.appendChild(document.createTextNode(meta));
     info.append(name, m);
     if (percent !== null && percent !== undefined) {
       const bar = document.createElement('div');
@@ -555,7 +561,7 @@
     $('#btn-import').hidden = !f;
     $('#btn-cover').hidden = !f;
     $('#btn-settings').hidden = !!f;
-    $('#top-title').textContent = f ? f.name : (Cloud.user ? 'Lector CBZ ☁' : 'Lector CBZ');
+    $('#top-title').textContent = f ? f.name : (Cloud.user ? 'Poké Mangas ☁' : 'Poké Mangas');
     $('#login-hint').hidden = !!f || !Cloud.configured || !!Cloud.user;
   }
 
@@ -662,12 +668,14 @@
       const hasLast = Number.isInteger(last);
       let metaText;
       if (ph) metaText = hasLast ? `☁ En la nube · pág. ${last + 1}` : '☁ En la nube · toca para importar';
-      else metaText = hasLast ? `Pág. ${last + 1} de ${b.pages}` : `${b.pages} págs.`;
+      else if (hasLast && b.pages && last >= b.pages - 1) metaText = `Leído · ${b.pages} págs.`;
+      else metaText = hasLast ? `Leyendo · pág. ${last + 1} de ${b.pages}` : `Sin leer · ${b.pages} págs.`;
       grid.appendChild(makeCard({
         coverBlob: b.cover,
         title: displayName(b),
         meta: metaText,
         percent: hasLast && b.pages ? Math.min(100, ((last + 1) / b.pages) * 100) : 0,
+        status: !hasLast ? 'new' : (b.pages && last >= b.pages - 1 ? 'read' : 'doing'),
         blankIcon: '📖',
         cloud: ph,
         onOpen: () => (ph ? importPlaceholder(b) : openReader(b.id)),
@@ -782,19 +790,30 @@
     reader: $('#reader'), stage: $('#stage'), img: $('#page'), strip: $('#strip'), loading: $('#loading'),
     title: $('#reader-title'), info: $('#page-info'), slider: $('#slider'),
   };
+  let zoom = 1;
+  const applyZoom = () => {
+    els.stage.style.setProperty('--z', String(zoom));
+    els.stage.classList.toggle('zoomed', zoom > 1.001);
+    const zb = $('#btn-zreset'); if (zb) zb.textContent = `${Math.round(zoom * 100)}%`;
+  };
+  function setZoom(z) {
+    zoom = Math.max(1, Math.min(4, Math.round(z * 100) / 100));
+    applyZoom();
+  }
   const S = { obs: null, items: [], urls: new Map(), token: 0, raf: 0 };
   const sheet = $('#settings');
 
   function applySettings() {
     document.documentElement.dataset.theme = settings.theme;
     const tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute('content', settings.theme === 'light' ? '#f4f5f8' : '#111318');
+    if (tc) tc.setAttribute('content', settings.theme === 'light' ? '#f4f5f8' : '#0a1020');
     $('#dim').style.opacity = String(Math.max(0, Math.min(0.8, (100 - settings.bright) / 100)));
     const strip = settings.mode === 'strip';
     els.stage.classList.toggle('strip-mode', strip);
     els.stage.classList.toggle('fit-height', !strip && settings.fit === 'height');
     els.stage.classList.toggle('fit-width', !strip && settings.fit === 'width');
     els.slider.style.direction = (!strip && settings.rtl) ? 'rtl' : 'ltr';
+    applyZoom();
   }
 
   function setPageUI(i) {
@@ -1084,6 +1103,49 @@
     showPage(next);
   }
 
+  function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    } catch (e) { /* sin pantalla completa */ }
+  }
+  function chapterStep(dir) {
+    if (!R.open) return;
+    const idx = R.siblings.findIndex((b) => b.id === R.id);
+    const nb = R.siblings[idx + dir];
+    if (!nb) { toast(dir > 0 ? 'Fin de la carpeta' : 'Es el primer capítulo'); return; }
+    if (dir > 0) saveProgress(R.id, R.entries.length - 1);
+    toast(`${dir > 0 ? 'Siguiente' : 'Anterior'}: ${displayName(nb)}`);
+    openReader(nb.id, dir < 0);
+  }
+  $('#btn-zin').addEventListener('click', () => setZoom(zoom + 0.25));
+  $('#btn-zout').addEventListener('click', () => setZoom(zoom - 0.25));
+  $('#btn-zreset').addEventListener('click', () => setZoom(1));
+  $('#btn-full').addEventListener('click', toggleFullscreen);
+  // Ctrl + rueda = zoom
+  els.stage.addEventListener('wheel', (ev) => {
+    if (!ev.ctrlKey) return;
+    ev.preventDefault();
+    setZoom(zoom + (ev.deltaY < 0 ? 0.25 : -0.25));
+  }, { passive: false });
+  // Con zoom, arrastrar con el mouse mueve la página
+  let drag = null;
+  els.stage.addEventListener('mousedown', (ev) => {
+    if (zoom <= 1 || ev.button !== 0) return;
+    drag = { x: ev.clientX, y: ev.clientY, sl: els.stage.scrollLeft, st: els.stage.scrollTop, moved: false };
+  });
+  window.addEventListener('mousemove', (ev) => {
+    if (!drag) return;
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+    els.stage.scrollLeft = drag.sl - dx;
+    els.stage.scrollTop = drag.st - dy;
+  });
+  window.addEventListener('mouseup', () => {
+    if (drag && drag.moved) ignoreClickUntil = Date.now() + 250;
+    drag = null;
+  });
+
   // Zonas de toque
   let ignoreClickUntil = 0;
   els.stage.addEventListener('click', (ev) => {
@@ -1122,11 +1184,20 @@
 
   document.addEventListener('keydown', (ev) => {
     const k = ev.key;
+    const tg = ev.target && ev.target.tagName;
+    if ((tg === 'INPUT' || tg === 'TEXTAREA') && k !== 'Escape') return;
+    if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
     if (k === 'Escape') {
       if (!$('#covers').hidden) { closeCoverPicker(); return; }
       if (!sheet.hidden) { sheet.hidden = true; return; }
     }
+    if (k === 'f' || k === 'F') { toggleFullscreen(); return; }
     if (!R.open) return;
+    if (k === '+' || k === '=') { ev.preventDefault(); setZoom(zoom + 0.25); return; }
+    if (k === '-' || k === '_') { ev.preventDefault(); setZoom(zoom - 0.25); return; }
+    if (k === '0') { setZoom(1); return; }
+    if (k === 'n' || k === 'N') { chapterStep(1); return; }
+    if (k === 'p' || k === 'P') { chapterStep(-1); return; }
     if (settings.mode === 'strip') {
       if (k === 'ArrowDown' || k === 'PageDown' || k === ' ') { ev.preventDefault(); stripScroll(1); }
       else if (k === 'ArrowUp' || k === 'PageUp') { ev.preventDefault(); stripScroll(-1); }

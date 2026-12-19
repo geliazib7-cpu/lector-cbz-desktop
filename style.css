@@ -1,12 +1,12 @@
 :root {
-  --bg: #111318;
-  --panel: #1b1e26;
-  --line: #2a2e39;
-  --text: #e8eaf0;
-  --muted: #9097a8;
-  --accent: #5b8cff;
+  --bg: #0a1020;
+  --panel: #131c33;
+  --line: #243a5e;
+  --text: #e8f1fa;
+  --muted: #8fa6c4;
+  --accent: #3fb6ff;
   --danger: #e5484d;
-  --bar: rgba(17, 19, 24, .92);
+  --bar: rgba(10, 16, 32, .92);
   --reader: #000;
   --toast-bg: rgba(40, 44, 56, .96);
   --toast-text: #e8eaf0;
@@ -232,3 +232,34 @@ button.btn { font-family: inherit; }
   background: rgba(0, 0, 0, .65); color: #fff; font-size: .72rem; text-align: center;
 }
 .toast[hidden] { display: none; }
+
+/* ---------- Zoom ---------- */
+.stage { --z: 1; }
+.stage.zoomed { justify-content: flex-start; align-items: flex-start; }
+.stage.zoomed:not(.strip-mode) img { margin: auto; flex: none; }
+.stage.zoomed.fit-height img { max-width: none; max-height: none; height: calc(100% * var(--z)); width: auto; }
+.stage.zoomed.fit-width img { max-width: none; width: calc(100% * var(--z)); height: auto; }
+.stage.zoomed.strip-mode .strip { max-width: none; width: calc(min(100vw, 900px) * var(--z)); margin: 0; }
+.zlabel { font-size: .75rem; min-width: 3.2em; }
+.stage.zoomed { cursor: grab; }
+
+/* ---------- Estado de lectura de cada capítulo ---------- */
+.card .dot { display: inline-block; width: .6em; height: .6em; border-radius: 50%; margin-right: .45em; vertical-align: baseline; background: #e5484d; }
+.card.st-read .dot { background: #30a46c; }
+.card.st-doing .dot { background: #f5a524; }
+.card.st-new .dot { background: #e5484d; }
+.card.st-read .bar i { background: #30a46c; }
+.card.st-doing .bar i { background: #f5a524; }
+
+/* ---------- Fondo con los colores del logo (solo tema noche) ---------- */
+:root:not([data-theme="light"]) body {
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(63, 182, 255, .16), transparent 60%),
+    radial-gradient(700px 500px at -10% 110%, rgba(120, 90, 255, .12), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+:root:not([data-theme="light"]) .topbar { border-bottom: 1px solid var(--line); }
+:root:not([data-theme="light"]) .card { box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(0, 0, 0, .35); }
+:root:not([data-theme="light"]) .card:hover { box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(63, 182, 255, .25); }
+.topbar h1 { letter-spacing: .02em; }

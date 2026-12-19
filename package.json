@@ -1,8 +1,8 @@
 {
-  "name": "lector-cbz",
-  "productName": "Lector CBZ",
-  "version": "1.0.0",
-  "description": "Lector de manga .cbz para Windows",
+  "name": "poke-mangas",
+  "productName": "Poké Mangas",
+  "version": "1.1.0",
+  "description": "Poké Mangas: lector de manga .cbz para Windows",
   "main": "main.js",
   "author": "Eliazib Garfias",
   "license": "MIT",
@@ -16,7 +16,7 @@
   },
   "build": {
     "appId": "com.eliazib.lectorcbz",
-    "productName": "Lector CBZ",
+    "productName": "Poké Mangas",
     "files": [
       "main.js",
       "preload.js",
@@ -31,13 +31,14 @@
       "icon-192.png",
       "icon-512.png",
       "icon.png",
+      "icon.ico",
       "package.json"
     ],
     "directories": {
       "output": "dist"
     },
     "win": {
-      "icon": "icon.png",
+      "icon": "icon.ico",
       "target": [
         { "target": "nsis", "arch": ["x64"] },
         { "target": "portable", "arch": ["x64"] }
@@ -47,10 +48,10 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
-      "artifactName": "Lector-CBZ-Instalador-${version}.${ext}"
+      "artifactName": "Poke-Mangas-Instalador-${version}.${ext}"
     },
     "portable": {
-      "artifactName": "Lector-CBZ-Portable-${version}.${ext}"
+      "artifactName": "Poke-Mangas-Portable-${version}.${ext}"
     }
   }
 }
