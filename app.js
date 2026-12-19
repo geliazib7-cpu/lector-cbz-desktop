@@ -620,7 +620,7 @@
     if (!f) {
       empty.hidden = folders.length > 0;
       empty.innerHTML = window.desktop
-        ? 'Aún no tienes mangas.<br>Toca <b>📂 Carpeta de mangas</b> y elige la carpeta donde tienes tus .cbz<br>(cada subcarpeta es un manga). No se copia nada: se lee directo del disco.'
+        ? 'Aún no tienes mangas.<br>Arrastra aquí tu carpeta de mangas, o toca <b>📂 Carpeta de mangas</b><br>(cada subcarpeta es un manga). No se copia nada: se lee directo del disco.'
         : 'Aún no tienes carpetas.<br>Toca <b>+ Nueva carpeta</b> y ponle el nombre de un manga.<br>Dentro de la carpeta importas sus capítulos (.cbz).';
       for (const folder of folders) {
         const inside = booksIn(folder.id);
@@ -1704,6 +1704,25 @@
 
   /* ---------------- Arranque ---------------- */
   $('#btn-new').addEventListener('click', createFolder);
+  // Escritorio: arrastrar una carpeta (o .cbz) dentro de la ventana
+  if (window.desktop) {
+    document.addEventListener('dragover', (ev) => { ev.preventDefault(); });
+    document.addEventListener('drop', async (ev) => {
+      ev.preventDefault();
+      const files = Array.from((ev.dataTransfer && ev.dataTransfer.files) || []);
+      if (!files.length) return;
+      let first = '';
+      try { first = window.desktop.pathForFile(files[0]) || ''; } catch (e) { first = ''; }
+      if (first && await window.desktop.isDir(first)) {
+        writeJSON('lcbz-root', first);
+        await scanRoot(first, false);
+      } else if (view.folderId) {
+        await importFiles(files.filter((f) => /\.(cbz|zip)$/i.test(f.name)));
+      } else {
+        toast('Suelta una carpeta con tus mangas, o abre un manga y suelta sus .cbz', 3500);
+      }
+    });
+  }
   $('#btn-scan').addEventListener('click', async () => {
     if (!window.desktop) return;
     const root = await window.desktop.pickFolder(readJSON('lcbz-root', ''));

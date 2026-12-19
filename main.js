@@ -72,6 +72,9 @@ app.whenReady().then(() => {
     if (typeof root !== 'string') return [];
     return scanRoot(root);
   });
+  ipcMain.handle('is-dir', async (_e, p) => {
+    try { return typeof p === 'string' && fs.statSync(p).isDirectory(); } catch (e) { return false; }
+  });
   ipcMain.handle('read-file', async (_e, p) => {
     if (typeof p !== 'string' || !/\.(cbz|zip)$/i.test(p)) throw new Error('Archivo no permitido');
     const buf = await fs.promises.readFile(p);
