@@ -1,7 +1,7 @@
 {
   "name": "poke-mangas",
   "productName": "Poké Mangas",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Poké Mangas: lector de manga .cbz para Windows",
   "main": "main.js",
   "author": "Eliazib Garfias",
